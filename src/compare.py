@@ -5,7 +5,8 @@ each kept City polygon checks whether an OSM area overlaps it. The result is
 written to data/gaps.geojson:
 
   * "missing"     -- no OSM park area overlaps the City polygon (add it to OSM);
-  * "mismatch"    -- one overlaps, but its (present) OSM name differs;
+  * "mismatch"    -- one overlaps, but its (present) OSM name differs, and so
+                     do its alt_name and official_name;
   * "unnamed"     -- one overlaps but the OSM area has no name (add one);
   * "placeholder" -- a park the City has not named ("Unnamed Neighbourhood
                      Park") that is any of the above; that string is not a name,
@@ -193,16 +194,30 @@ def _osm_rings(data):
     """Flatten OSM ways and relation outer members into matchable rings."""
     rings = []
     for el in data.get("elements", []):
-        name = (el.get("tags") or {}).get("name")
+        tags = el.get("tags") or {}
         if el.get("type") == "way":
-            rings.append(_make_ring(el.get("geometry"), name, "way", el["id"]))
+            rings.append(_make_ring(el.get("geometry"), tags, "way", el["id"]))
         elif el.get("type") == "relation":
             for loop in _relation_outer_loops(el):
-                rings.append(_make_ring(loop, name, "relation", el["id"]))
+                rings.append(_make_ring(loop, tags, "relation", el["id"]))
     return [r for r in rings if r]
 
 
-def _make_ring(geom, name, otype, oid):
+def _name_keys(tags):
+    """Match keys of every name an OSM area goes by: name, alt_name (which may
+    list several, separated by semicolons) and official_name.
+
+    Empty without a ``name``: that area is "unnamed" whatever its other tags
+    say, so it must not be preferred over a named one.
+    """
+    if not tags.get("name"):
+        return set()
+    names = [tags["name"], tags.get("official_name"),
+             *tags.get("alt_name", "").split(";")]
+    return {_norm(n) for n in names} - {""}
+
+
+def _make_ring(geom, tags, otype, oid):
     if not geom:
         return None
     pts = [(p["lon"], p["lat"]) for p in geom if "lon" in p and "lat" in p]
@@ -210,7 +225,8 @@ def _make_ring(geom, name, otype, oid):
         return None
     return {
         "pts": pts,
-        "name": name,
+        "name": tags.get("name"),
+        "name_keys": _name_keys(tags),
         "otype": otype,
         "oid": oid,
         "bbox": _bbox(pts),
@@ -263,10 +279,10 @@ def _match(city, rings):
             status = "missing"
         elif not match["name"]:
             status = "unnamed"
-        elif _norm(match["name"]) != _norm(c["name"]):
+        elif _norm(c["name"]) not in match["name_keys"]:
             status = "mismatch"
         else:
-            continue  # an OSM area with the same name overlaps -- not a gap
+            continue  # an OSM area going by the same name overlaps -- not a gap
         if is_placeholder(c["name"]):
             status = "placeholder"
         gaps.append(_gap_feature(c, status, match))
@@ -275,19 +291,20 @@ def _match(city, rings):
 
 
 def _find_match(c, rings):
-    """An OSM ring overlapping the City polygon, preferring a same-named one."""
+    """An OSM ring overlapping the City polygon, preferring a same-named one
+    (by name, alt_name or official_name)."""
     cnorm = _norm(c["name"])
     best = None
     name_fallback = None
     for r in rings:
         if not _bbox_overlap(c["bbox"], r["bbox"]):
             continue
-        same_name = bool(cnorm) and _norm(r["name"]) == cnorm
+        same_name = cnorm in r["name_keys"]
         if _point_in_ring(c["centroid"], r["pts"]) or any(
             _point_in_ring(r["centroid"], outer) for outer in c["outers"]
         ):
             if same_name:
-                return r  # exact name match settles it
+                return r  # a name match settles it
             if best is None or (r["name"] and not best["name"]):
                 best = r  # otherwise prefer a named ring over an unnamed one
         elif same_name and name_fallback is None:

@@ -238,3 +238,68 @@ def test_a_small_parks_centroid_lands_inside_it():
     cx, cy = compare._centroid(ring)
     assert cx == pytest.approx(x0 + w / 2, abs=1e-9)
     assert cy == pytest.approx(y0 + h / 2, abs=1e-9)
+
+
+# --- which OSM names count as the City's ------------------------------------
+
+def _area(oid, tags, size=0.002):
+    """An OSM way around the City square below, sharing its centroid."""
+    h = size / 2
+    return {"type": "way", "id": oid, "tags": tags,
+            "geometry": [{"lon": -80.25 + dx, "lat": 43.55 + dy} for dx, dy in
+                         ((-h, -h), (h, -h), (h, h), (-h, h), (-h, -h))]}
+
+
+def _gaps(city_name, *elements):
+    """[(status, osm_name, osm_url)] for one City park against OSM elements."""
+    square = [(p["lon"], p["lat"]) for p in _area(0, {})["geometry"]]
+    city = [{"name": city_name, "address": None, "objectid": 1,
+             "geom": {"type": "Polygon", "coordinates": [square]},
+             "outers": [square], "bbox": compare._bbox(square),
+             "centroid": compare._centroid(square)}]
+    gaps, _counts = compare._match(
+        city, compare._osm_rings({"elements": list(elements)}))
+    return [(p["status"], p.get("osm_name"), p.get("osm_url"))
+            for p in (g["properties"] for g in gaps)]
+
+
+@pytest.mark.parametrize("tags", [
+    {"name": "Silver Creek Park", "alt_name": "Silvercreek Park"},
+    {"name": "Silver Creek Park", "official_name": "Silvercreek Park"},
+    {"name": "Silver Creek Park", "alt_name": "Creekside; Silvercreek Park"},
+])
+def test_an_alt_or_official_name_that_agrees_is_not_a_mismatch(tags):
+    assert _gaps("Silvercreek Park", _area(1, tags)) == []
+
+
+def test_a_relations_alt_name_counts_too():
+    rel = {"type": "relation", "id": 1,
+           "tags": {"name": "Silver Creek Park", "alt_name": "Silvercreek Park"},
+           "members": [{"type": "way", "role": "outer",
+                        "geometry": _area(0, {})["geometry"]}]}
+    assert _gaps("Silvercreek Park", rel) == []
+
+
+def test_a_mismatch_still_reports_the_osm_name_tag():
+    tags = {"name": "Brant Park", "alt_name": "Brant Green;",
+            "official_name": "Brant Commons"}
+    assert _gaps("Brant Avenue Park", _area(1, tags)) == [
+        ("mismatch", "Brant Park", "https://www.openstreetmap.org/way/1")]
+
+
+def test_an_area_with_only_an_alt_name_is_still_unnamed():
+    # The name tag is what is missing, and what the row asks a mapper to add.
+    assert _gaps("Market Square Park", _area(1, {"alt_name": "Market Square"})) == [
+        ("unnamed", None, "https://www.openstreetmap.org/way/1")]
+
+
+def test_the_area_matching_by_alt_name_wins_over_another_named_one():
+    other = _area(1, {"name": "Elsewhere Park"})
+    same = _area(2, {"name": "Silver Creek Park", "alt_name": "Silvercreek Park"})
+    assert _gaps("Silvercreek Park", other, same) == []
+
+
+def test_an_unnamed_area_does_not_hide_a_named_one_that_matches():
+    nameless = _area(1, {"alt_name": "Silvercreek Park"})
+    named = _area(2, {"name": "Silvercreek Park"})
+    assert _gaps("Silvercreek Park", nameless, named) == []

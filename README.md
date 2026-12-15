@@ -46,7 +46,8 @@ the same audit finding, tiered 4 / conflate.
 - A **gap-review page** ([`/gaps/`](https://guelph-maps.github.io/guelph-parks-layer/gaps/))
   that compares the City polygons against park areas already in OpenStreetMap
   and lists the gaps &mdash; City parks with no overlapping OSM area
-  ("missing"), matched parks whose OSM name differs ("mismatch"), and matched
+  ("missing"), matched parks whose OSM name differs, with no `alt_name` or
+  `official_name` that agrees either ("mismatch"), and matched
   parks whose OSM area carries no name at all ("unnamed") &mdash; on an
   interactive map and a filterable table. OSM areas are pulled from Overpass;
   matching is by spatial overlap (see [`src/compare.py`](src/compare.py)).

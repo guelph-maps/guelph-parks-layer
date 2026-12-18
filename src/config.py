@@ -41,9 +41,11 @@ FEATURE_SERVER = (
 DATASET_URL = (
     f"{FEATURE_SERVER}/query?where=1%3D1&outFields=*&outSR=4326&f=geojson"
 )
-# The service's own page. Guelph's open-data catalogue has no stable item page
-# for this layer, so the FeatureServer URL is what a reader is pointed at.
-DATASET_PAGE = FEATURE_SERVER
+# The layer's page in Guelph's open-data catalogue (titled "Parks" there), by
+# item id rather than slug. Not the FeatureServer URL: by 2026-12-18 the City
+# had disabled the Services Directory, so a browser gets a 403 there, though
+# the ?f= API the download uses still answers.
+DATASET_PAGE = "https://explore.guelph.ca/datasets/31c79f60e5e44745b343dc7767418944_5"
 # This layer REDISTRIBUTES City data as published tiles -- which the beholder
 # products never do -- and the licence attaches a required attribution to that.
 # It is carried on the landing page and the gap page. See the README section
@@ -193,6 +195,10 @@ RESTROOMS_URL = (
     "https://gismaps.guelph.ca/hosting/rest/services/OpenData/OpenData1"
     "/FeatureServer/20"
 )
+# What the gap page links a reader to: their catalogue pages, as for
+# DATASET_PAGE. The two _URL constants above are what the download queries.
+PARK_LOCATION_PAGE = "https://explore.guelph.ca/datasets/1c5905c2359e4cec8c3a9515af2808ae_19"
+RESTROOMS_PAGE = "https://explore.guelph.ca/datasets/8d770bfb087c40019a479752d525113c_20"
 PARK_LOCATION_PATH = os.path.join(DATA_DIR, "park-location.geojson")
 RESTROOMS_PATH = os.path.join(DATA_DIR, "restrooms.geojson")
 # How far outside a park polygon an OSM feature still counts as in the park.

@@ -1,6 +1,6 @@
 # Guelph Parks Layer
 
-Turns the City of Guelph [Park Boundary](https://gismaps.guelph.ca/hosting/rest/services/OpenData/OpenData1/FeatureServer/5)
+Turns the City of Guelph [Park Boundary](https://explore.guelph.ca/datasets/31c79f60e5e44745b343dc7767418944_5)
 layer (126 park polygons) into map-tile layers that OpenStreetMap mappers can
 add to the **JOSM** and **iD** editors as a reference overlay.
 
@@ -110,7 +110,7 @@ without overlaying a sample first.
 ## Park amenities
 
 The City publishes the same 126 parks a second time, as
-[Park Location](https://gismaps.guelph.ca/hosting/rest/services/OpenData/OpenData1/FeatureServer/19)
+[Park Location](https://explore.guelph.ca/datasets/1c5905c2359e4cec8c3a9515af2808ae_19)
 (OpenData1/19, same licence): one centroid point per park, names identical to
 Park Boundary's 126 of 126, plus `NumParking` and seventeen YES/NO amenity flags.
 Its geometry adds nothing, so it is not a layer of its own; its flags are read
@@ -120,7 +120,7 @@ name and OSM looked for inside the polygon plus 20 m
 
 | status | the City says | gap when | first run, 2026-10-24 | on by default |
 |---|---|---|--:|---|
-| `notoilet` | a **permanent** restroom in the [Restrooms](https://gismaps.guelph.ca/hosting/rest/services/OpenData/OpenData1/FeatureServer/20) layer (OpenData1/20) | no `amenity=toilets` within 100 m of it or anywhere in its park, one OSM toilet per City restroom | 3 | yes |
+| `notoilet` | a **permanent** restroom in the [Restrooms](https://explore.guelph.ca/datasets/8d770bfb087c40019a479752d525113c_20) layer (OpenData1/20) | no `amenity=toilets` within 100 m of it or anywhere in its park, one OSM toilet per City restroom | 3 | yes |
 | `nosplashpad` | `SplashPad=YES` | no splash pad in the park, under any tag Guelph uses for one | 2 | yes |
 | `nodiscgolf` | `DiscGolf=YES` | no `leisure=disc_golf_course` or `sport=disc_golf` | 2 | yes |
 | `nocapacity` | `NumParking` > 0 | no lot of the park's carries `capacity` | 23 | no |

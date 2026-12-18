@@ -105,8 +105,8 @@ def _build_gaps_page(build_date):
         "{{NODISCGOLF_COUNT}}": _count(summary, "nodiscgolf"),
         "{{NOTOILET_COUNT}}": _count(summary, "notoilet"),
         "{{AMENITY_NOTE}}": _amenity_note(summary),
-        "{{PARK_LOCATION_URL}}": config.PARK_LOCATION_URL,
-        "{{RESTROOMS_URL}}": config.RESTROOMS_URL,
+        "{{PARK_LOCATION_PAGE}}": config.PARK_LOCATION_PAGE,
+        "{{RESTROOMS_PAGE}}": config.RESTROOMS_PAGE,
         "{{GITHUB_REPO}}": config.GITHUB_REPO,
         # The gap page is published separately from the landing page and is
         # often the only page a mapper opens, so it carries the City licence
